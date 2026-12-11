@@ -1,0 +1,178 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Free online PDF tools. Merge PDF files and convert images to PDF quickly and securely in your browser.">
+<title>PDF Master - Free Online PDF Tools</title>
+<script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f4f7fb;color:#18243a}
+header{background:#173d65;color:white;padding:25px 16px;text-align:center}
+header h1{margin:0;font-size:30px}
+header p{color:#dceafa}
+main{max-width:850px;margin:30px auto;padding:15px}
+.intro{text-align:center;margin-bottom:25px}
+.intro h2{font-size:25px}
+.tools{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.tool{background:white;border:2px solid #e1e8f0;border-radius:12px;padding:17px;text-align:center;cursor:pointer;font-weight:bold}
+.tool.active{border-color:#2876c8;background:#edf5ff;color:#155ca4}
+.panel{background:white;margin-top:20px;padding:22px;border-radius:14px;box-shadow:0 3px 14px #152d4610}
+input[type=file]{width:100%;padding:16px;background:#f5f8fc;border:1px dashed #8ba5c2;border-radius:9px;margin:12px 0}
+button{border:0;border-radius:8px;padding:14px 20px;background:#1769bd;color:white;font-size:16px;font-weight:bold;width:100%;cursor:pointer}
+button:disabled{opacity:.5}
+#status{margin-top:15px;text-align:center;font-weight:bold;overflow-wrap:anywhere}
+footer{text-align:center;padding:30px 12px;color:#65748a;font-size:14px}
+footer a{color:#245c91;margin:0 8px}
+.small{font-size:13px;color:#64748b;line-height:1.6}
+@media(max-width:480px){header h1{font-size:25px}.tools{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header>
+<h1>📄 PDF Master</h1>
+<p>Free Online PDF Tools</p>
+</header>
+
+<main>
+<section class="intro">
+<h2>All Your PDF Tools in One Place</h2>
+<p>Simple, fast and free PDF tools. No account required.</p>
+</section>
+
+<div class="tools">
+<div class="tool active" id="mergeTab" onclick="setMode('merge')">📚 Merge PDF</div>
+<div class="tool" id="imageTab" onclick="setMode('image')">🖼️ JPG to PDF</div>
+</div>
+
+<section class="panel">
+<h2 id="toolTitle">Merge PDF Files</h2>
+<p id="toolDescription">Select two or more PDF files to combine them into one document.</p>
+
+<label for="files"><b>Select your files:</b></label>
+<input type="file" id="files" multiple accept=".pdf,application/pdf">
+
+<p class="small" id="help">Choose at least two PDF files. They will be combined in the order selected.</p>
+
+<button id="process" onclick="processFiles()">Merge PDF Files</button>
+<div id="status" role="status" aria-live="polite"></div>
+<p class="small">Privacy: Files are processed locally in your browser and are not uploaded to our server.</p>
+</section>
+</main>
+
+<footer>
+<p>PDF Master - Free Online PDF Tools</p>
+<p>Useful tools for students, professionals and everyone.</p>
+<a href="privacy.html">Privacy Policy</a>
+<a href="about.html">About Us</a>
+<a href="contact.html">Contact</a>
+</footer>
+
+<script>
+let mode = "merge";
+
+function setMode(newMode) {
+ mode = newMode;
+ document.getElementById("mergeTab").classList.toggle("active", mode==="merge");
+ document.getElementById("imageTab").classList.toggle("active", mode==="image");
+
+ const input = document.getElementById("files");
+ input.value = "";
+ document.getElementById("status").textContent = "";
+
+ if(mode==="merge") {
+  document.getElementById("toolTitle").textContent="Merge PDF Files";
+  document.getElementById("toolDescription").textContent="Select two or more PDF files to combine them.";
+  document.getElementById("help").textContent="Choose at least two PDF files.";
+  document.getElementById("process").textContent="Merge PDF Files";
+  input.accept=".pdf,application/pdf";
+ } else {
+  document.getElementById("toolTitle").textContent="Convert Images to PDF";
+  document.getElementById("toolDescription").textContent="Select JPG or PNG images to create one PDF.";
+  document.getElementById("help").textContent="Choose one or more JPG or PNG images.";
+  document.getElementById("process").textContent="Convert to PDF";
+  input.accept="image/jpeg,image/png";
+ }
+}
+
+async function processFiles() {
+ const files = Array.from(document.getElementById("files").files);
+ const status = document.getElementById("status");
+ const button = document.getElementById("process");
+
+ if(!window.PDFLib) {
+  status.textContent="PDF library could not load. Check your internet connection.";
+  return;
+ }
+
+ if(files.length===0) {
+  status.textContent="Please select your files first.";
+  return;
+ }
+
+ if(mode==="merge" && files.length<2) {
+  status.textContent="Please select at least two PDF files.";
+  return;
+ }
+
+ button.disabled=true;
+ status.textContent="Processing your files...";
+
+ try {
+  const {PDFDocument}=PDFLib;
+  const output=await PDFDocument.create();
+
+  if(mode==="merge") {
+   for(const file of files) {
+    if(file.type!=="application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
+     throw new Error("Please select PDF files only.");
+    }
+    const pdf=await PDFDocument.load(await file.arrayBuffer());
+    const pages=await output.copyPages(pdf,pdf.getPageIndices());
+    pages.forEach(page=>output.addPage(page));
+   }
+  } else {
+   for(const file of files) {
+    const name=file.name.toLowerCase();
+    let image;
+    const bytes=await file.arrayBuffer();
+
+    if(file.type==="image/jpeg" || name.endsWith(".jpg") || name.endsWith(".jpeg")) {
+     image=await output.embedJpg(bytes);
+    } else if(file.type==="image/png" || name.endsWith(".png")) {
+     image=await output.embedPng(bytes);
+    } else {
+     throw new Error("Only JPG and PNG images are supported.");
+    }
+
+    const page=output.addPage([image.width,image.height]);
+    page.drawImage(image,{
+     x:0,y:0,width:image.width,height:image.height
+    });
+   }
+  }
+
+  const result=await output.save();
+  const blob=new Blob([result],{type:"application/pdf"});
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement("a");
+  link.href=url;
+  link.download=mode==="merge"?"merged-pdf.pdf":"images-to-pdf.pdf";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+  status.textContent="Success! Your PDF is ready and downloading.";
+ } catch(error) {
+  status.textContent="Error: "+error.message;
+ } finally {
+  button.disabled=false;
+ }
+}
+</script>
+</body>
+  </html>
+  
