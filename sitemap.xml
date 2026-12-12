@@ -1,4 +1,3 @@
-
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://arham-92.github.io/pdf-master/</loc>
@@ -15,4 +14,7 @@
   <url>
     <loc>https://arham-92.github.io/pdf-master/contact.html</loc>
   </url>
+<url>
+  <loc>https://arham-92.github.io/pdf-master/merge-pdf-guide.html</loc>
+</url>
 </urlset>
